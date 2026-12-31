@@ -127,10 +127,10 @@ const view=g=>({s:g.s,seq:g.seq,phase:g.phase,opt:g.opt,turn:g.turn,round:g.roun
   players:g.players.map(p=>({id:p.id,name:p.name,cards:p.cards,st:p.st,seven:p.seven,score:p.score,gain:p.gain,pts:pts(g,p)}))});
 
 /* ---------- Liaison : plusieurs relais en parallèle, chaque message passe par tous ---------- */
-const RELAIS=window.RELAIS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const RELAIS=window.RELAIS||['wss://mqtt.eclipseprojects.io/mqtt','wss://public.cloud.shiftr.io','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 function net(code,sub,pub,onMsg,onUp){const base='minuit13-al26/'+code+'/';
   if(!window.mqtt)return{send(){},up:()=>false,close(){}};
-  const cs=RELAIS.map(u=>{const c=mqtt.connect(u,{clientId:'m13'+rid(12),keepalive:20,reconnectPeriod:2000,connectTimeout:8000,clean:true,queueQoSZero:false});
+  const cs=RELAIS.map(u=>{const c=mqtt.connect(u,{clientId:'m13'+rid(12),keepalive:20,reconnectPeriod:2000,connectTimeout:8000,clean:true,queueQoSZero:false,...(u.includes('shiftr')?{username:'public',password:'public'}:{})});
     c.on('connect',()=>c.subscribe(base+sub,e=>{if(!e)onUp?.()}));c.on('error',()=>{});
     c.on('message',(t,m)=>{try{const o=JSON.parse(m.toString());if(o&&typeof o==='object')onMsg(o)}catch{}});return c});
   return{send(o){const m=JSON.stringify(o);cs.forEach(c=>c.connected&&c.publish(base+pub,m))},up:()=>cs.some(c=>c.connected),close(){cs.forEach(c=>c.end(true))}}}
